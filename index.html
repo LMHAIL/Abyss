@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#080b1a">
+<title>Abyss — Obby</title>
+<style>
+  :root{--ink:#eef4ff;--muted:#a8b6d8;--cyan:#75f4f2;--panel:rgba(9,14,34,.84);--line:rgba(155,205,255,.18)}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#070a18;color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;user-select:none;touch-action:none}
+  body{display:grid;place-items:center;background:radial-gradient(ellipse at 50% 0%,#1c2550 0%,#0b1025 45%,#050711 100%)}
+  #game-shell{position:relative;width:min(100vw,177.7778vh);height:min(100vh,56.25vw);overflow:hidden;background:#0a1027;box-shadow:0 0 80px #0009;isolation:isolate}
+  canvas{display:block;width:100%;height:100%;touch-action:none}
+  .hud{position:absolute;inset:0;pointer-events:none}
+  .topbar{position:absolute;left:clamp(10px,2.2vw,24px);right:clamp(10px,2.2vw,24px);top:clamp(10px,2vw,20px);display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+  .brand,.stats,.hud-actions{background:rgba(6,11,30,.66);border:1px solid var(--line);box-shadow:0 8px 28px #0003;backdrop-filter:blur(12px);border-radius:14px}
+  .brand{padding:10px 14px;min-width:145px}
+  .brand strong{display:block;font-size:14px;letter-spacing:.24em;color:#fff}
+  .brand span{display:block;font-size:10px;letter-spacing:.12em;color:#8ea7cf;margin-top:2px}
+  .stats{padding:9px 13px;display:flex;gap:clamp(10px,2vw,22px);align-items:center}
+  .stat{font-size:11px;color:#91a6cb;letter-spacing:.06em;white-space:nowrap}
+  .stat b{display:block;color:#fff;font-size:15px;letter-spacing:0;margin-top:1px;font-variant-numeric:tabular-nums}
+  .hud-actions{pointer-events:auto;display:flex;gap:6px;padding:5px}
+  .icon-btn{border:0;border-radius:9px;background:rgba(133,176,255,.1);color:#d9e8ff;width:34px;height:34px;font-size:16px;cursor:pointer;touch-action:manipulation}
+  .icon-btn:active{transform:scale(.94);background:rgba(117,244,242,.24)}
+  #level-label{position:absolute;left:50%;top:clamp(76px,10vh,92px);transform:translateX(-50%);font-size:11px;letter-spacing:.22em;color:#b8cae8;text-shadow:0 2px 10px #000;white-space:nowrap}
+  #progress-wrap{position:absolute;left:50%;top:clamp(96px,13vh,114px);transform:translateX(-50%);width:min(220px,32vw);height:5px;background:#ffffff20;border-radius:99px;overflow:hidden}
+  #progress{height:100%;width:0%;background:linear-gradient(90deg,#6b8cff,#7cfff0);border-radius:99px;transition:width .15s}
+  #toast{position:absolute;left:50%;top:19%;transform:translate(-50%,-10px);opacity:0;padding:9px 15px;background:rgba(8,16,35,.88);border:1px solid #8dfff077;border-radius:999px;color:#dffffc;font-weight:700;font-size:12px;letter-spacing:.04em;transition:opacity .2s,transform .2s;white-space:nowrap;text-shadow:0 0 12px #75f4f2}
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+  .overlay{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(180deg,rgba(5,8,22,.38),rgba(4,7,18,.76));backdrop-filter:blur(5px);padding:18px;z-index:5}
+  .overlay.hidden{display:none}
+  .dialog{width:min(490px,94%);border:1px solid rgba(137,199,255,.25);border-radius:24px;padding:clamp(20px,4vw,34px);text-align:center;background:linear-gradient(145deg,rgba(19,29,67,.96),rgba(7,12,32,.97));box-shadow:0 28px 90px #0009,0 0 55px #5b78ff19;position:relative;overflow:hidden}
+  .dialog:before{content:"";position:absolute;width:260px;height:260px;border-radius:50%;background:#62dfff12;filter:blur(25px);left:50%;top:-190px;transform:translateX(-50%);pointer-events:none}
+  .eyebrow{position:relative;font-size:10px;font-weight:800;letter-spacing:.32em;color:#81e9ef;text-transform:uppercase}
+  h1{position:relative;font-size:clamp(42px,8vw,72px);line-height:.95;letter-spacing:.13em;margin:12px 0 12px;text-shadow:0 0 30px #4dbbff55}
+  .subtitle{position:relative;color:#b7c6e4;font-size:14px;line-height:1.6;margin:0 auto 22px;max-width:360px}
+  .level-pips{display:flex;justify-content:center;gap:9px;margin:20px 0 24px}
+  .pip{width:36px;height:36px;display:grid;place-items:center;border:1px solid #7ca1dd55;border-radius:10px;background:#ffffff08;color:#d9e8ff;font-size:12px;font-weight:800}
+  .pip.done{background:#6ef0df20;border-color:#78fff0;color:#a7fff4}
+  .primary{position:relative;border:0;border-radius:13px;padding:14px 28px;background:linear-gradient(100deg,#788bff,#5de9e0);color:#07152c;font-weight:900;letter-spacing:.12em;font-size:12px;cursor:pointer;box-shadow:0 8px 26px #6bceff33;min-width:190px;touch-action:manipulation}
+  .primary:active{transform:translateY(2px) scale(.99)}
+  .secondary{position:relative;background:transparent;border:1px solid #a5c6ff44;color:#d8e6ff;border-radius:11px;padding:11px 18px;font-size:11px;font-weight:800;letter-spacing:.08em;margin-left:8px;cursor:pointer;touch-action:manipulation}
+  .controls-note{position:relative;margin-top:20px;color:#8295bb;font-size:10px;line-height:1.7;letter-spacing:.04em}
+  .key{display:inline-block;padding:2px 6px;border-radius:5px;border:1px solid #9db8e744;background:#ffffff0b;color:#e1efff;font-weight:800;margin:0 2px}
+  .mobile-controls{position:absolute;inset:auto 0 max(12px,env(safe-area-inset-bottom)) 0;display:none;justify-content:space-between;align-items:flex-end;padding:0 clamp(12px,3vw,28px);pointer-events:none;z-index:3}
+  .control-cluster{display:flex;gap:9px;pointer-events:auto;align-items:flex-end}
+  .touch-btn{width:clamp(48px,8vw,66px);height:clamp(48px,8vw,66px);border-radius:18px;border:1px solid #d2eaff55;background:rgba(9,19,47,.66);color:#f1fbff;font-size:23px;font-weight:800;box-shadow:0 7px 20px #0005,inset 0 1px #ffffff22;backdrop-filter:blur(8px);touch-action:none;display:grid;place-items:center}
+  .touch-btn.jump{width:clamp(62px,10vw,82px);height:clamp(62px,10vw,82px);border-radius:22px;background:rgba(82,205,207,.28);border-color:#8efff0a0;font-size:12px;letter-spacing:.06em}
+  .touch-btn.pressed{background:rgba(118,245,242,.45);transform:scale(.94)}
+  #mobile-hint{position:absolute;bottom:clamp(84px,14vh,105px);left:50%;transform:translateX(-50%);color:#d5eaffa0;font-size:9px;letter-spacing:.16em;white-space:nowrap;pointer-events:none;display:none}
+  @media (pointer:coarse),(max-width:800px){.mobile-controls{display:flex}#mobile-hint{display:block}.brand{min-width:112px}.brand strong{font-size:12px}.brand span{font-size:8px}.stats{gap:10px;padding:8px 9px}.stat{font-size:9px}.stat b{font-size:12px}.hud-actions{gap:3px}.icon-btn{width:30px;height:30px}}
+  @media (max-width:520px){.topbar{align-items:flex-start}.brand{padding:8px 10px}.stats{position:absolute;top:48px;left:0}.hud-actions{margin-left:auto}.dialog{border-radius:20px}.subtitle{font-size:12px}.controls-note{font-size:9px}}
+  @media (orientation:portrait) and (max-width:800px){#game-shell{width:100vw;height:100vh}.stats{top:48px}.mobile-controls{bottom:max(18px,env(safe-area-inset-bottom))}}
+</style>
+</head>
+<body>
+<div id="game-shell">
+  <canvas id="game" width="960" height="540" aria-label="Abyss obstacle course game"></canvas>
+  <div class="hud" id="hud">
+    <div class="topbar">
+      <div class="brand"><strong>ABYSS</strong><span>THE VOID OBBY</span></div>
+      <div class="stats">
+        <div class="stat">LEVEL<b id="level-stat">01 / 05</b></div>
+        <div class="stat">SHARDS<b id="shard-stat">0 / 0</b></div>
+        <div class="stat">FALLS<b id="death-stat">0</b></div>
+      </div>
+      <div class="hud-actions">
+        <button class="icon-btn" id="restart-btn" aria-label="Restart level" title="Restart level">↻</button>
+        <button class="icon-btn" id="sound-btn" aria-label="Toggle sound" title="Toggle sound">♫</button>
+        <button class="icon-btn" id="pause-btn" aria-label="Pause game" title="Pause game">Ⅱ</button>
+      </div>
+    </div>
+    <div id="level-label">THE QUIET DROP</div><div id="progress-wrap"><div id="progress"></div></div>
+    <div id="toast">CHECKPOINT ACTIVATED</div>
+  </div>
+  <div class="mobile-controls" id="mobile-controls">
+    <div class="control-cluster">
+      <button class="touch-btn" data-control="left" aria-label="Move left">◀</button>
+      <button class="touch-btn" data-control="right" aria-label="Move right">▶</button>
+    </div>
+    <div class="control-cluster"><button class="touch-btn jump" data-control="jump" aria-label="Jump">JUMP</button></div>
+  </div>
+  <div id="mobile-hint">MOVE WITH ◀ ▶ &nbsp; • &nbsp; TAP JUMP</div>
+  <section class="overlay" id="start-screen">
+    <div class="dialog">
+      <div class="eyebrow">A journey through the unknown</div>
+      <h1>ABYSS</h1>
+      <p class="subtitle">One fall can send you back to the dark. Leap across the void, dodge the traps, and make it through all five levels.</p>
+      <div class="level-pips"><span class="pip">01</span><span class="pip">02</span><span class="pip">03</span><span class="pip">04</span><span class="pip">05</span></div>
+      <button class="primary" id="play-btn">ENTER THE ABYSS</button>
+      <div class="controls-note"><span class="key">A</span><span class="key">D</span> or <span class="key">←</span><span class="key">→</span> MOVE &nbsp; <span class="key">SPACE</span>/<span class="key">W</span> JUMP<br>Mobile: use the on-screen arrows and JUMP button. Reach the glowing gate to continue.</div>
+    </div>
+  </section>
+  <section class="overlay hidden" id="pause-screen">
+    <div class="dialog"><div class="eyebrow">Take a breath</div><h1 style="font-size:42px;letter-spacing:.1em">PAUSED</h1><p class="subtitle">The abyss can wait.</p><button class="primary" id="resume-btn">RESUME</button><button class="secondary" id="pause-restart-btn">RESTART</button></div>
+  </section>
+  <section class="overlay hidden" id="level-screen">
+    <div class="dialog"><div class="eyebrow" id="win-eyebrow">Level cleared</div><h1 style="font-size:46px;letter-spacing:.08em" id="win-title">NICE WORK</h1><p class="subtitle" id="win-copy">You made it through the dark.</p><div class="level-pips" id="win-pips"></div><button class="primary" id="next-btn">NEXT LEVEL</button></div>
+  </section>
+</div>
+<script>
+(() => {
+  'use strict';
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const $ = id => document.getElementById(id);
+  const W = 960, H = 540;
+  const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
+  const rand = (a,b) => a + Math.random()*(b-a);
+  const THEMES = [
+    {name:'THE QUIET DROP',sky1:'#121b3a',sky2:'#080d20',glow:'#637aff',platform:'#455a96',top:'#92a9e5',hazard:'#ff668c',accent:'#86efff'},
+    {name:'NEON CURRENT',sky1:'#102c42',sky2:'#071321',glow:'#21c9d2',platform:'#286b82',top:'#7ee9e8',hazard:'#ff8b5c',accent:'#a0fff1'},
+    {name:'THE SUNKEN GARDEN',sky1:'#172b3a',sky2:'#08151d',glow:'#65d6a6',platform:'#3d796c',top:'#a1e5b2',hazard:'#fb7185',accent:'#b8ffd0'},
+    {name:'STARFALL',sky1:'#261b48',sky2:'#0b0a22',glow:'#a17cff',platform:'#574a91',top:'#c6aaff',hazard:'#ff6b9b',accent:'#cbbcff'},
+    {name:'THE LAST LIGHT',sky1:'#38233d',sky2:'#100b22',glow:'#ffbd72',platform:'#806071',top:'#ffd7a0',hazard:'#ff5b70',accent:'#ffe0a5'}
+  ];
+  // Coordinates are in the level's side-scrolling world.
+  const LEVELS = [
+    {width:2440,start:{x:64,y:390},goal:2310,plats:[
+      {x:0,y:440,w:430,h:100},{x:520,y:405,w:150,h:22},{x:760,y:360,w:145,h:22},{x:990,y:405,w:160,h:22},{x:1230,y:350,w:170,h:22},{x:1500,y:395,w:170,h:22},{x:1770,y:350,w:180,h:22},{x:2070,y:440,w:370,h:100}
+    ],hazards:[{x:230,y:420,w:72,h:20},{x:810,y:340,w:48,h:20},{x:1080,y:385,w:48,h:20},{x:1570,y:375,w:52,h:20},{x:1840,y:330,w:52,h:20}],shards:[{x:590,y:365},{x:1300,y:310},{x:2140,y:395}],checkpoints:[{x:1190,y:350}],moving:[]},
+    {width:2580,start:{x:58,y:355},goal:2450,plats:[
+      {x:0,y:405,w:300,h:135},{x:390,y:360,w:125,h:20},{x:640,y:315,w:125,h:20},{x:900,y:360,w:130,h:20},{x:1190,y:305,w:125,h:20},{x:1490,y:350,w:130,h:20},{x:1790,y:300,w:130,h:20},{x:2130,y:405,w:450,h:135}
+    ],hazards:[{x:190,y:385,w:60,h:20},{x:930,y:340,w:48,h:20},{x:1530,y:330,w:48,h:20},{x:2210,y:385,w:55,h:20}],shards:[{x:425,y:320},{x:1230,y:265},{x:2180,y:350}],checkpoints:[{x:1435,y:350}],moving:[{x:785,y:415,w:105,h:18,axis:'y',range:76,speed:1.35,phase:0.2},{x:1645,y:410,w:110,h:18,axis:'x',range:90,speed:1.15,phase:1.4}]},
+    {width:2730,start:{x:60,y:380},goal:2590,plats:[
+      {x:0,y:430,w:350,h:110},{x:470,y:385,w:135,h:20},{x:700,y:330,w:120,h:20},{x:925,y:385,w:125,h:20},{x:1150,y:325,w:130,h:20},{x:1390,y:270,w:125,h:20},{x:1640,y:330,w:135,h:20},{x:1880,y:380,w:135,h:20},{x:2180,y:430,w:550,h:110}
+    ],hazards:[{x:220,y:410,w:65,h:20},{x:500,y:365,w:45,h:20},{x:960,y:365,w:48,h:20},{x:1425,y:250,w:45,h:20},{x:1920,y:360,w:48,h:20},{x:2300,y:410,w:65,h:20}],shards:[{x:735,y:285},{x:1430,y:225},{x:2225,y:385}],checkpoints:[{x:1580,y:330},{x:2160,y:430}],moving:[{x:820,y:455,w:92,h:18,axis:'y',range:90,speed:1.45,phase:1.2},{x:1775,y:455,w:92,h:18,axis:'y',range:85,speed:1.6,phase:2.4}]},
+    {width:2900,start:{x:55,y:355},goal:2760,plats:[
+      {x:0,y:405,w:260,h:135},{x:390,y:365,w:110,h:18},{x:605,y:310,w:105,h:18},{x:830,y:360,w:100,h:18},{x:1065,y:290,w:105,h:18},{x:1300,y:345,w:105,h:18},{x:1535,y:275,w:110,h:18},{x:1780,y:335,w:105,h:18},{x:2020,y:285,w:110,h:18},{x:2320,y:405,w:580,h:135}
+    ],hazards:[{x:165,y:385,w:60,h:20},{x:420,y:345,w:42,h:20},{x:855,y:340,w:48,h:20},{x:1095,y:270,w:45,h:20},{x:1565,y:255,w:48,h:20},{x:1805,y:315,w:48,h:20},{x:2050,y:265,w:48,h:20},{x:2470,y:385,w:60,h:20}],shards:[{x:625,y:265},{x:1555,y:230},{x:2345,y:355}],checkpoints:[{x:1510,y:275},{x:2280,y:405}],moving:[{x:265,y:460,w:90,h:18,axis:'x',range:48,speed:1.8,phase:1},{x:715,y:435,w:82,h:18,axis:'y',range:100,speed:1.55,phase:0.3},{x:1190,y:430,w:82,h:18,axis:'y',range:110,speed:1.7,phase:2},{x:1690,y:435,w:84,h:18,axis:'y',range:105,speed:1.6,phase:2.8},{x:2140,y:430,w:95,h:18,axis:'x',range:75,speed:1.35,phase:1.8}]},
+    {width:3180,start:{x:55,y:355},goal:3040,plats:[
+      {x:0,y:405,w:250,h:135},{x:370,y:360,w:100,h:18},{x:575,y:300,w:95,h:18},{x:785,y:355,w:100,h:18},{x:1000,y:285,w:95,h:18},{x:1225,y:335,w:100,h:18},{x:1450,y:265,w:100,h:18},{x:1670,y:320,w:100,h:18},{x:1900,y:255,w:100,h:18},{x:2130,y:320,w:100,h:18},{x:2370,y:270,w:100,h:18},{x:2650,y:405,w:530,h:135}
+    ],hazards:[{x:145,y:385,w:55,h:20},{x:395,y:340,w:42,h:20},{x:605,y:280,w:42,h:20},{x:815,y:335,w:42,h:20},{x:1030,y:265,w:42,h:20},{x:1255,y:315,w:42,h:20},{x:1480,y:245,w:42,h:20},{x:1700,y:300,w:42,h:20},{x:1930,y:235,w:42,h:20},{x:2160,y:300,w:42,h:20},{x:2400,y:250,w:42,h:20},{x:2790,y:385,w:65,h:20}],shards:[{x:590,y:255},{x:1690,y:275},{x:2685,y:350}],checkpoints:[{x:1440,y:265},{x:2600,y:405}],moving:[{x:265,y:455,w:88,h:18,axis:'x',range:65,speed:1.8,phase:0},{x:690,y:445,w:78,h:18,axis:'y',range:105,speed:1.8,phase:1.1},{x:900,y:425,w:78,h:18,axis:'y',range:115,speed:1.8,phase:2.1},{x:1350,y:440,w:78,h:18,axis:'y',range:120,speed:1.9,phase:0.7},{x:1815,y:425,w:78,h:18,axis:'y',range:115,speed:1.8,phase:2.8},{x:2265,y:425,w:78,h:18,axis:'y',range:110,speed:1.9,phase:1.6},{x:2500,y:455,w:90,h:18,axis:'x',range:60,speed:1.7,phase:2.3}]}
+  ];
+  let levelIndex=0, level=null, theme=null, platforms=[], hazards=[], shards=[], checkpoints=[], moving=[];
+  let player={x:0,y:0,w:28,h:42,vx:0,vy:0,grounded:false,face:1};
+  let cameraX=0, deaths=0, collected=0, totalShards=0, gameStarted=false, paused=false, won=false, muted=true;
+  let checkpointSpawn={x:0,y:0}, activeCheckpoint=-1, lastTime=0, elapsed=0, toastTimer=0;
+  const keys={left:false,right:false,jump:false};
+  let jumpQueued=false, particles=[];
+  const audio = {ctx:null};
+  function beep(freq=500,dur=.09,type='sine',vol=.035){
+    if(muted)return;
+    try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;audio.ctx=audio.ctx||new AC();if(audio.ctx.state==='suspended')audio.ctx.resume();const o=audio.ctx.createOscillator(),g=audio.ctx.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(vol,audio.ctx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.ctx.currentTime+dur);o.connect(g);g.connect(audio.ctx.destination);o.start();o.stop(audio.ctx.currentTime+dur);}catch(e){}
+  }
+  function showToast(msg){$('toast').textContent=msg;$('toast').classList.add('show');toastTimer=1.5;}
+  function makeLevel(i){
+    levelIndex=i;level=LEVELS[i];theme=THEMES[i];
+    platforms=level.plats.map(p=>({...p,baseX:p.x,baseY:p.y,moving:false}));
+    moving=level.moving.map(p=>({...p,baseX:p.x,baseY:p.y,moving:true}));
+    platforms.push(...moving);
+    hazards=level.hazards.map(h=>({...h}));
+    shards=level.shards.map(s=>({...s,taken:false,phase:rand(0,Math.PI*2)}));
+    checkpoints=level.checkpoints.map((c,i)=>({...c,active:false,index:i}));
+    totalShards=shards.length;collected=0;activeCheckpoint=-1;
+    checkpointSpawn={x:level.start.x,y:level.start.y};
+    player.x=level.start.x;player.y=level.start.y;player.vx=0;player.vy=0;player.grounded=false;player.face=1;
+    cameraX=0;particles=[];won=false;paused=false;elapsed=0;
+    $('level-stat').textContent=String(i+1).padStart(2,'0')+' / 05';
+    $('shard-stat').textContent='0 / '+totalShards;$('death-stat').textContent=deaths;
+    $('level-label').textContent=theme.name;$('progress').style.width='0%';
+    $('pause-btn').textContent='Ⅱ';
+    $('pause-screen').classList.add('hidden');$('level-screen').classList.add('hidden');
+  }
+  function loadGame(){deaths=0;makeLevel(0);gameStarted=true;$('start-screen').classList.add('hidden');$('hud').style.display='block';}
+  function restartLevel(){makeLevel(levelIndex);}
+  function respawn(){
+    deaths++;$('death-stat').textContent=deaths;
+    burst(player.x+player.w/2,player.y+player.h/2,theme.hazard,15);
+    beep(135,.22,'sawtooth',.045);
+    player.x=checkpointSpawn.x;player.y=checkpointSpawn.y;player.vx=0;player.vy=0;player.grounded=false;
+    cameraX=clamp(player.x-300,0,level.width-W);
+  }
+  function burst(x,y,color,n=8){for(let i=0;i<n;i++)particles.push({x,y,vx:rand(-150,150),vy:rand(-190,70),life:rand(.28,.65),max:.65,size:rand(2,5),color});}
+  function rectHit(a,b){return a.x < b.x+b.w && a.x+a.w > b.x && a.y < b.y+b.h && a.y+a.h > b.y;}
+  function update(dt){
+    if(!gameStarted||paused||won)return;
+    elapsed+=dt;
+    // Animate platforms from their original positions so motion remains stable at any frame rate.
+    for(const p of moving){const t=elapsed*p.speed+p.phase;if(p.axis==='x')p.x=p.baseX+Math.sin(t)*p.range;else p.y=p.baseY+Math.sin(t)*p.range;}
+    const accel=1850, maxSpeed=290, friction=1900;
+    if(keys.left){player.vx-=accel*dt;player.face=-1;}if(keys.right){player.vx+=accel*dt;player.face=1;}
+    if(!keys.left&&!keys.right){if(Math.abs(player.vx)<=friction*dt)player.vx=0;else player.vx-=Math.sign(player.vx)*friction*dt;}
+    player.vx=clamp(player.vx,-maxSpeed,maxSpeed);
+    if(jumpQueued&&player.grounded){player.vy=-610;player.grounded=false;beep(430,.08,'triangle',.03);burst(player.x+player.w/2,player.y+player.h,'#b4faff',5);}jumpQueued=false;
+    player.vy=clamp(player.vy+1550*dt,-900,900);
+    const oldBottom=player.y+player.h;
+    player.x+=player.vx*dt;
+    player.x=clamp(player.x,0,level.width-player.w);
+    const nextY=player.y+player.vy*dt;
+    player.grounded=false;
+    if(player.vy>=0){
+      let landing=null;
+      for(const p of platforms){
+        if(player.x+player.w>p.x+3&&player.x<p.x+p.w-3&&oldBottom<=p.y+9&&nextY+player.h>=p.y&&oldBottom<=p.y+player.h){
+          if(!landing||p.y<landing.y)landing=p;
+        }
+      }
+      if(landing){player.y=landing.y-player.h;player.vy=0;player.grounded=true;}else player.y=nextY;
+    }else{
+      player.y=nextY;
+      for(const p of platforms){if(player.x+player.w>p.x+3&&player.x<p.x+p.w-3&&player.y<p.y+p.h&&player.y+player.h>p.y+p.h-8&&player.y>p.y){player.y=p.y+p.h;player.vy=40;}}
+    }
+    // Small horizontal grace keeps the player from snagging on platform corners.
+    if(player.y>650||player.x<0)respawn();
+    for(const h of hazards){const hb={x:h.x+4,y:h.y+7,w:h.w-8,h:h.h-5};if(rectHit(player,hb)){respawn();break;}}
+    // Checkpoints are activated by reaching their platform area.
+    for(const cp of checkpoints){if(!cp.active&&player.x+player.w>cp.x&&player.x<cp.x+85&&Math.abs((player.y+player.h)-cp.y)<7){cp.active=true;activeCheckpoint=cp.index;checkpointSpawn={x:cp.x+12,y:cp.y-player.h};showToast('CHECKPOINT ACTIVATED');beep(760,.16,'sine',.04);burst(cp.x+16,cp.y-18,theme.accent,18);}}
+    for(const s of shards){if(!s.taken){const sy=s.y+Math.sin(elapsed*2.7+s.phase)*5;if(rectHit(player,{x:s.x-10,y:sy-10,w:20,h:20})){s.taken=true;collected++;$('shard-stat').textContent=collected+' / '+totalShards;beep(880,.09,'sine',.04);burst(s.x,sy,'#ffe58a',12);}}}
+    if(player.x+player.w>=level.goal){finishLevel();}
+    const target=clamp(player.x-330,0,level.width-W);cameraX+=(target-cameraX)*Math.min(1,dt*6.5);
+    $('progress').style.width=(clamp((player.x/level.goal)*100,0,100)).toFixed(1)+'%';
+    if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)$('toast').classList.remove('show');}
+    for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=500*dt;p.life-=dt;if(p.life<=0)particles.splice(i,1);}
+  }
+  function finishLevel(){
+    if(won)return;won=true;beep(660,.14,'triangle',.04);setTimeout(()=>beep(880,.22,'sine',.04),100);
+    burst(player.x+player.w/2,player.y+player.h/2,'#a8fff0',34);
+    const final=levelIndex===4;
+    $('win-eyebrow').textContent=final?'YOU FOUND THE LIGHT':'LEVEL '+String(levelIndex+1).padStart(2,'0')+' CLEARED';
+    $('win-title').textContent=final?'ABYSS CONQUERED':'NICE WORK';
+    $('win-copy').textContent=final?`You escaped the void with ${collected} of ${totalShards} shards. You are the Abyss champion.`:`You made it through ${theme.name.toLowerCase()}. You found ${collected} of ${totalShards} shards.`;
+    $('next-btn').textContent=final?'PLAY AGAIN':'NEXT LEVEL';
+    $('win-pips').innerHTML=THEMES.map((_,i)=>`<span class="pip ${i<=levelIndex?'done':''}">${String(i+1).padStart(2,'0')}</span>`).join('');
+    $('level-screen').classList.remove('hidden');
+  }
+  function drawBackground(){
+    const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,theme.sky1);g.addColorStop(1,theme.sky2);ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+    const glow=ctx.createRadialGradient(690,140,5,690,140,430);glow.addColorStop(0,theme.glow+'44');glow.addColorStop(1,theme.glow+'00');ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);
+    // distant floating lights
+    for(let i=0;i<65;i++){const wx=(i*173+47)%3300;const sx=wx-cameraX*.22;const sy=35+(i*71)%330;if(sx>-5&&sx<W+5){const r=1+(i%3)*.55;ctx.globalAlpha=.22+(Math.sin(elapsed*1.3+i)*.12+.12);ctx.fillStyle=i%5===0?theme.accent:'#d7e7ff';ctx.beginPath();ctx.arc(sx,sy,r,0,Math.PI*2);ctx.fill();}}
+    ctx.globalAlpha=1;
+    // Silhouette cliffs in parallax layers
+    for(let layer=0;layer<2;layer++){const speed=layer?.12:.28;ctx.beginPath();ctx.moveTo(0,H);for(let x=0;x<=W+40;x+=40){const world=x+cameraX*speed;const y=layer?385+Math.sin(world*.009)*26+Math.sin(world*.025)*15:320+Math.sin(world*.006)*40+Math.sin(world*.017)*22;ctx.lineTo(x,y);}ctx.lineTo(W,H);ctx.closePath();ctx.fillStyle=layer?'#070c1b88':'#080d21aa';ctx.fill();}
+    // Void mist below the course
+    const mg=ctx.createLinearGradient(0,460,0,H);mg.addColorStop(0,'#1b2140');mg.addColorStop(1,'#050712');ctx.fillStyle=mg;ctx.fillRect(0,470,W,70);
+    ctx.strokeStyle=theme.glow+'30';ctx.lineWidth=2;ctx.beginPath();for(let x=0;x<=W;x+=12){const y=490+Math.sin((x+elapsed*65)*.025)*4+Math.sin((x-elapsed*35)*.05)*2;if(x===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}ctx.stroke();
+  }
+  function drawPlatform(p){const x=p.x-cameraX,y=p.y;if(x+p.w< -20||x>W+20)return;const depth=Math.min(12,p.h);ctx.save();
+    ctx.shadowColor=theme.glow+'55';ctx.shadowBlur=p.moving?18:7;
+    ctx.fillStyle=theme.platform;ctx.fillRect(x,y,p.w,Math.max(8,p.h));ctx.shadowBlur=0;
+    ctx.fillStyle=theme.top;ctx.fillRect(x,y,p.w,5);
+    ctx.fillStyle='#ffffff1d';ctx.fillRect(x+4,y+7,Math.max(0,p.w-8),2);
+    ctx.fillStyle='#07102255';ctx.fillRect(x,y+p.h-4,p.w,4);
+    // Tiny surface markings
+    ctx.strokeStyle='#ffffff16';ctx.lineWidth=1;for(let xx=x+18;xx<x+p.w-8;xx+=42){ctx.beginPath();ctx.moveTo(xx,y+12);ctx.lineTo(xx+9,y+12);ctx.stroke();}
+    if(p.moving){ctx.strokeStyle=theme.accent+'aa';ctx.setLineDash([4,4]);ctx.strokeRect(x+3,y+3,p.w-6,p.h-6);ctx.setLineDash([]);}
+    ctx.restore();
+  }
+  function drawHazard(h){const x=h.x-cameraX,y=h.y;if(x+h.w<0||x>W)return;const n=Math.max(2,Math.floor(h.w/18));ctx.save();ctx.shadowColor=theme.hazard;ctx.shadowBlur=12;ctx.fillStyle=theme.hazard;for(let i=0;i<n;i++){const sx=x+i*h.w/n;ctx.beginPath();ctx.moveTo(sx,y+h.h);ctx.lineTo(sx+h.w/n*.5,y+1);ctx.lineTo(sx+h.w/n,y+h.h);ctx.closePath();ctx.fill();}ctx.shadowBlur=0;ctx.fillStyle='#ffe4ed55';ctx.fillRect(x,y+h.h-3,h.w,3);ctx.restore();}
+  function drawShard(s){if(s.taken)return;const x=s.x-cameraX,y=s.y+Math.sin(elapsed*2.7+s.phase)*5;ctx.save();ctx.translate(x,y);ctx.rotate(elapsed*1.3+s.phase);ctx.shadowColor='#ffe58a';ctx.shadowBlur=17;ctx.fillStyle='#ffe58a';ctx.beginPath();ctx.moveTo(0,-10);ctx.lineTo(7,0);ctx.lineTo(0,10);ctx.lineTo(-7,0);ctx.closePath();ctx.fill();ctx.fillStyle='#fff8d4';ctx.beginPath();ctx.moveTo(0,-6);ctx.lineTo(3,0);ctx.lineTo(0,4);ctx.closePath();ctx.fill();ctx.restore();}
+  function drawCheckpoint(cp){const x=cp.x-cameraX,y=cp.y;if(x< -40||x>W+40)return;ctx.save();ctx.strokeStyle=cp.active?'#85fff0':'#91b7ff';ctx.lineWidth=3;ctx.shadowColor=cp.active?'#70fff0':'#6a9dff';ctx.shadowBlur=cp.active?18:8;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y-48);ctx.stroke();ctx.fillStyle=cp.active?'#83fff0':'#83aaff';ctx.beginPath();ctx.moveTo(x,y-47);ctx.lineTo(x+25,y-39);ctx.lineTo(x,y-30);ctx.closePath();ctx.fill();ctx.restore();}
+  function drawGoal(){const x=level.goal-cameraX,y=level.plats[level.plats.length-1].y-80;ctx.save();ctx.translate(x,y);ctx.shadowColor=theme.accent;ctx.shadowBlur=24;ctx.strokeStyle=theme.accent;ctx.lineWidth=5;ctx.beginPath();ctx.roundRect(-22,0,44,80,18);ctx.stroke();ctx.globalAlpha=.35;ctx.fillStyle=theme.accent;ctx.beginPath();ctx.roundRect(-15,7,30,66,13);ctx.fill();ctx.globalAlpha=1;ctx.fillStyle='#fff';ctx.font='bold 9px system-ui';ctx.textAlign='center';ctx.fillText('EXIT',0,-10);ctx.restore();}
+  function drawPlayer(){const x=player.x-cameraX,y=player.y;ctx.save();ctx.translate(x+player.w/2,y+player.h/2);if(player.face<0)ctx.scale(-1,1);
+    // shadow
+    ctx.globalAlpha=.25;ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(0,player.h/2+5,18,5,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+    // legs with a little run animation
+    const run=player.grounded?Math.sin(elapsed*17)*Math.min(3,Math.abs(player.vx)/70):0;
+    ctx.fillStyle='#172443';ctx.fillRect(-10,8,8,12+run);ctx.fillRect(2,8,8,12-run);
+    // body
+    const body=ctx.createLinearGradient(-13,-12,13,14);body.addColorStop(0,'#e8fbff');body.addColorStop(.5,'#8ddfe9');body.addColorStop(1,'#3f86b8');ctx.fillStyle=body;ctx.shadowColor=theme.accent+'88';ctx.shadowBlur=12;ctx.beginPath();ctx.roundRect(-13,-13,26,26,8);ctx.fill();ctx.shadowBlur=0;
+    // faceplate and eyes
+    ctx.fillStyle='#172d4b';ctx.beginPath();ctx.roundRect(-9,-7,18,9,4);ctx.fill();ctx.fillStyle='#baffff';ctx.fillRect(-6,-4,4,3);ctx.fillRect(3,-4,4,3);
+    ctx.fillStyle='#f0ffff';ctx.beginPath();ctx.arc(0,-18,9,0,Math.PI*2);ctx.fill();ctx.fillStyle='#6ba8c6';ctx.fillRect(-6,-20,12,3);
+    ctx.restore();
+  }
+  function draw(){
+    ctx.clearRect(0,0,W,H);drawBackground();
+    // Subtle level span guide line
+    ctx.fillStyle='#ffffff08';ctx.fillRect(0,466,W,1);
+    for(const p of platforms)drawPlatform(p);
+    for(const cp of checkpoints)drawCheckpoint(cp);
+    drawGoal();for(const h of hazards)drawHazard(h);for(const s of shards)drawShard(s);
+    for(const p of particles){ctx.globalAlpha=clamp(p.life/p.max,0,1);ctx.fillStyle=p.color;ctx.fillRect(p.x-cameraX,p.y,p.size,p.size);}ctx.globalAlpha=1;
+    if(gameStarted)drawPlayer();
+    // Vignette
+    const vg=ctx.createRadialGradient(W/2,H/2,180,W/2,H/2,590);vg.addColorStop(.55,'#0000');vg.addColorStop(1,'#02040d99');ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
+  }
+  function frame(t){const dt=Math.min(.033,(t-lastTime)/1000||0);lastTime=t;if(gameStarted)update(dt);else elapsed+=dt;draw();requestAnimationFrame(frame);}
+  function setControl(name,on){keys[name]=on;if(on&&name==='jump')jumpQueued=true;const b=document.querySelector(`[data-control="${name}"]`);if(b)b.classList.toggle('pressed',on);}
+  window.addEventListener('keydown',e=>{
+    const k=e.key.toLowerCase();if(['arrowleft','arrowright','arrowup',' ','w','a','d'].includes(k))e.preventDefault();
+    if(k==='a'||k==='arrowleft')setControl('left',true);if(k==='d'||k==='arrowright')setControl('right',true);if(k===' '||k==='w'||k==='arrowup')setControl('jump',true);
+    if(k==='r'&&gameStarted)restartLevel();if(k==='escape'&&gameStarted&&!won)togglePause();
+  },{passive:false});
+  window.addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k==='a'||k==='arrowleft')setControl('left',false);if(k==='d'||k==='arrowright')setControl('right',false);if(k===' '||k==='w'||k==='arrowup')setControl('jump',false);});
+  window.addEventListener('blur',()=>{keys.left=keys.right=keys.jump=false;});
+  document.querySelectorAll('[data-control]').forEach(btn=>{
+    const name=btn.dataset.control;btn.addEventListener('pointerdown',e=>{e.preventDefault();btn.setPointerCapture?.(e.pointerId);setControl(name,true);});
+    const release=e=>{e.preventDefault();setControl(name,false);};btn.addEventListener('pointerup',release);btn.addEventListener('pointercancel',release);btn.addEventListener('lostpointercapture',()=>setControl(name,false));
+  });
+  function togglePause(){if(won)return;paused=!paused;$('pause-screen').classList.toggle('hidden',!paused);$('pause-btn').textContent=paused?'▶':'Ⅱ';keys.left=keys.right=keys.jump=false;}
+  $('play-btn').addEventListener('click',loadGame);
+  $('resume-btn').addEventListener('click',togglePause);
+  $('pause-btn').addEventListener('click',()=>{if(gameStarted)togglePause();});
+  $('restart-btn').addEventListener('click',()=>{if(gameStarted)restartLevel();});
+  $('pause-restart-btn').addEventListener('click',()=>{paused=false;$('pause-screen').classList.add('hidden');restartLevel();});
+  $('sound-btn').addEventListener('click',()=>{muted=!muted;$('sound-btn').textContent=muted?'♫̸':'♫';$('sound-btn').style.color=muted?'#d9e8ff':'#8efff0';if(!muted)beep(620,.08);});
+  $('next-btn').addEventListener('click',()=>{if(levelIndex===4){loadGame();return;}makeLevel(levelIndex+1);});
+  // Prevent browser gestures from stealing gameplay on touch screens.
+  document.addEventListener('contextmenu',e=>e.preventDefault());
+  document.addEventListener('gesturestart',e=>e.preventDefault());
+  document.addEventListener('dblclick',e=>e.preventDefault());
+  $('hud').style.display='none';
+  makeLevel(0);
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
